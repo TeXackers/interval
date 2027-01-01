@@ -1,0 +1,9 @@
+.vscode
+*.curlopt
+*.zip
+temp
+package
+build
+public
+list.TODO
+benchmarks/.work/
