@@ -9,4 +9,4 @@ This is the first release of the interval package since its maintenance was pass
 - "separator symbol" key was renamed to "separator".
 - the keys "left open fence", "right open fence", "left closed fence", "right closed fence" and "colorize" were removed.
 - the scaled key only requires the csname of delimiter sizes (e.g scaled=big rather than scaled=\big).
-- the pgfkeys package is not longer required.
+- the pgfkeys package is no longer required.
