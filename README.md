@@ -1,4 +1,4 @@
-# `intervalx` – Formatting mathematical intervals and inequalities.
+# `interval` – A LaTeX package for typesetting interval.
 
 ---
 
