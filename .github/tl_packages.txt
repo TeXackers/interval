@@ -16,7 +16,7 @@ fancyvrb
 hyperref
 fontspec
 unicode-math
-intexgral
+interval
 geometry
 fancyhdr
 fontawesome5
