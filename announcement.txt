@@ -1,0 +1,12 @@
+                    ANNOUNCEMENT FOR INTERVAL v0.5.0
+                                (2027-01-01)
+
+Changes
+----------------
+
+This is the first release of the interval package since its maintenance was passed down from Lars Madsen to me. This new version does not add any new features, but has modernised the implementation by making use of expl3 throughout. Whilst the core functionalities remain unchanged, slight modifications brought to the package will prevent old documents from compiling:
+- \interval now only accepts ONE argument instead of two.
+- "separator symbol" key was renamed to "separator".
+- the keys "left open fence", "right open fence", "left closed fence", "right closed fence" and "colorize" were removed.
+- the scaled key only requires the csname of delimiter sizes (e.g scaled=big rather than scaled=\big).
+- the pgfkeys package is not longer required.

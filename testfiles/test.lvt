@@ -1,0 +1,22 @@
+\input regression-test.tex
+
+\documentclass{article}
+
+\usepackage{amsmath, interval}
+
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{gather*}
+  \interval{a, b}\\
+  \interval[scaled=bigg]{\frac 12, \frac 34}\\
+  \interval[scaled=bigg, open right]{\frac 12, \frac 34}\\
+  \interval[scaled=bigg, open left]{\frac 12, \frac 34}\\
+  \interval[scaled=bigg, open]{\frac 12, \frac 34}\\
+  \ointerval[scaled=Bigg]{\frac 12, \frac 34}\\
+  \linterval[scaled=Bigg]{\frac 12, \frac 34}\\
+  \rinterval[scaled=Bigg]{\frac 12, \frac 34}\\
+\end{gather*}
+
+\end{document}

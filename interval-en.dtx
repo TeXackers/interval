@@ -1,0 +1,572 @@
+% \iffalse meta-comment
+%
+% ┌─────────────────────────────────────────────────────────────┐
+% │                                                             │
+% │                  The “interval” package                     │
+% │    Format mathematical intervals, ensuring proper spacing   │
+% │                                                             │
+% │  Copyright (C) 2013 --- 2026 Lars Madsen                    │
+% │  Copyright (C) 2026 --- Valentin Dao                        │
+% │                                                             │
+% │  This file may be distributed and/or modified under the     │
+% │  conditions of the LaTeX Project Public License, either     │
+% │  version 1.3c of this license or (at your option) any       │
+% │  later version.                                             │
+% │                                                             │
+% │  The latest version of this license is in:                  │
+% │                                                             │
+% │    > http://www.latex-project.org/lppl.txt                  │
+% │                                                             │
+% │  This work has the LPPL maintenance status 'maintained'     │
+% │  and the current maintainer is Valentin Dao                 │
+% │  (vdao.texdev@gmail.com).                                   │
+% │                                                             │
+% │  This work consists of the files listed in the              │
+% │  'MANIFEST.md' file.                                        │
+% │                                                             │
+% │  The repository of this work can be found here:             │
+% │                                                             │
+% │    > https://github.com/TeXackers/interval                  │
+% │                                                             │
+% └─────────────────────────────────────────────────────────────┘
+%
+%<*driver>
+% \fi
+% \iffalse
+\documentclass[11pt, a4paper]{l3doc}
+
+\catcode`\@=11
+
+\usepackage{amsmath}
+
+\usepackage{fontspec}
+\usepackage{unicode-math}
+
+\IfFontExistsTF{ChronicleTextG3-Roman-Pro.otf}
+   {
+      \setmainfont{ChronicleTextG3}[
+         Renderer          = Node,
+         UprightFont       = *-Roman-Pro,
+         ItalicFont        = *-Italic-Pro,
+         BoldFont          = *-Bold-Pro,
+         BoldItalicFont    = *-BoldIta-Pro,
+         ]
+   }{}
+
+\IfFontExistsTF{Whitney-Medium.otf}
+   {
+      \setsansfont{Whitney}[
+      Renderer         = Node,
+      UprightFont      = *-Medium,
+      ItalicFont       = *-MediumItalic,
+      BoldFont         = *-Bold,
+      BoldItalicFont   = *-BoldItalic,
+      UprightFeatures  =
+         {
+            StylisticSet = 1,
+            StylisticSet = 10,
+            StylisticSet = 11,
+         },
+      BoldFeatures     =
+         {
+            StylisticSet = 1,
+            StylisticSet = 10,
+            StylisticSet = 11,
+         },
+      ItalicFeatures   =
+         {
+            StylisticSet = 1,
+            StylisticSet = 10,
+            StylisticSet = 11,
+            StylisticSet = 8,
+            StylisticSet = 9
+         }
+      ]
+   \newfontface{\smbold}{Whitney-Semibold.otf}
+   }{\let\smbold\bfseries}
+
+\IfFontExistsTF{MonaspaceArgon-Medium.otf}
+   {
+   \setmonofont{MonaspaceArgon}[
+      Scale           = 0.8,
+      Renderer        = Node,
+      UprightFont     = *-Medium,
+      BoldFont        = *-SemiBold,
+      ItalicFont      = *-MediumItalic,
+      BoldItalicFont  = *-SemiBoldItalic
+   ]
+   }{}
+
+\IfFontExistsTF{NewCMMath-Regular.otf}
+   {\setmathfont{NewCMMath-Regular.otf}}{}
+
+\ExplSyntaxOn
+\debug_on:n { all }
+\usepackage{interval}
+\debug_off:n { all }
+\ExplSyntaxOff
+
+\usepackage[
+   a4paper,
+   marginparwidth  = 32mm,
+   top             = 3cm,
+   bottom          = 2cm,
+   left            = 44mm,
+   right           = 30mm,
+   marginparsep    = 2mm,
+   ]{geometry}
+
+\usepackage{fancyhdr}
+\fancyhf{}
+\fancyfoot[C]{\small\sffamily\itshape---\space\thepage\space\kern0.4mm\/---}
+\renewcommand{\headrulewidth}{0pt}
+\pagestyle{fancy}
+
+\usepackage{fontawesome5}
+\usepackage{microtype}
+
+\usepackage[addtotoc]{abstract}
+\usepackage[silence]{codedescribe}
+
+\usepackage[svgnames]{xcolor}
+
+\definecolor{RoyalBlue}{RGB}{0, 35, 102}
+\definecolor{RoyalRed}{RGB}{157, 16, 45}
+\definecolor{RoyalGreen}{HTML}{48845F}
+\definecolor{urlcolour}{HTML}{B42F5E}
+
+\definecolor{packagecolour}{HTML}{B86B00}
+\definecolor{keycolour}{HTML}{004766}
+\definecolor{macrocolour}{HTML}{047658}
+\definecolor{macro3colour}{HTML}{27262E}
+\definecolor{optioncolour}{HTML}{630476}
+
+\setcodelabels{
+   new       = \textsf{new},
+   update    = \textsf{update},
+   note      = \textsf{N.B},
+   remark    = \textsf{remark},
+   and       = \textsf{and},
+   or        = \textsf{or},
+}
+
+\lstset{gobble=2}
+
+\defobjectfmt{macro}{code}{color=macrocolour}
+\defobjectfmt{macro3}{code}{color=macro3colour}
+\defobjectfmt{variable3}{code}{color=SlateGrey}
+\defobjectfmt{pkg}{pkg}{font=\ttfamily}
+\defobjectfmt{option}{option}{color=optioncolour, shape preadj=thin, shape posadj=thin, noshape}
+\defgroupfmt{keys}{color=keycolour, noshape}
+
+\usepackage{luacode}
+
+\begin{luacode}
+function fontcopyright(fontname)
+   local font_path = kpse.find_file(fontname, 'opentype fonts')
+   if font_path then
+   local font = fontloader.open(font_path)
+   local metrics = fontloader.to_table(font)
+   local copyright = metrics.copyright:gsub("https?://%S+$", "")
+   local copyright = copyright:gsub("Copyright%s%(C%)", "\\copyright\\")
+   local copyright = copyright:gsub("&", "\\&")
+   tex.print('\\textit{' .. metrics.fullname .. '}\\par')
+   if not string.find(copyright, "missing") then
+      tex.print(copyright)
+   end
+   end
+end
+\end{luacode}
+
+\usepackage{changelog}
+\usepackage{enumitem}
+\renewenvironment{changelogitemize}
+   {\begin{itemize}[label=\raisebox{0.5ex}{$\scriptscriptstyle\blacktriangleright$}]}
+   {\end{itemize}}
+
+\usepackage[normalem]{ulem}
+
+\setlength{\parindent}{0pt}
+
+\usepackage[totoc=true, columnsep=25pt]{idxlayout}
+
+\usepackage{polyglossia}
+\setmainlanguage{english}
+
+\usepackage{titlesec}
+\titleformat{\part}[display]
+   {
+      \fontsize{35}{20}\selectfont\filcenter^^A
+      \addfontfeatures{LetterSpace=15, Letters=SmallCaps}^^A
+   }
+   {
+      \newpage
+      \spaceskip=1.5\fontdimen2\font
+      \begingroup^^A
+      \Huge\scshape\addfontfeatures{LetterSpace=10}^^A
+      \def\partname{part}^^A
+      \edef\thepart{\romannumeral\the\c@part}^^A
+      \partname\space\thepart^^A
+      \endgroup^^A
+      \vskip0.2mm^^A
+   }
+   {0pt}
+   {}
+   [\vspace*{1cm}]
+\titleformat*{\section}{\sffamily\LARGE\bfseries}
+\titleformat*{\subsection}{\sffamily\Large\bfseries}
+\titleformat*{\subsubsection}{\smbold\large}
+
+\usepackage[titles]{tocloft}
+\let\cftdot\relax
+
+\usepackage{csquotes}
+
+\usepackage{hyperref}
+\hypersetup{
+   pdfauthor   = {Valentin Dao},
+   pdftitle    = {The interval package},
+   pdfcreator  = {LuaLaTeX with hyperref package},
+   colorlinks  = true,
+   linkcolor   = RoyalBlue,
+   urlcolor    = urlcolour,
+}
+
+\usepackage{cleveref}
+
+\title{The \href{https://ctan.org/pkg/interval}{\textsf{\interval@module}} package\medbreak{\Large\interval@version}}
+\author{Valentin Dao\footnote{E-mail: \href{mailto:vdao.texdev@gmail.com}{\ttfamily vdao.texdev@gmail.com}}}
+\date{\today}
+
+\listfiles
+
+\EnableCrossrefs
+\EnableDocumentation
+\EnableImplementation
+
+\begin{document}
+   \DocInput{interval-en.dtx}
+\end{document}
+%</driver>
+% \fi
+%
+% \begin{documentation}
+%
+% \maketitle
+%
+% \begin{center}
+% \rule{12.5cm}{0.6pt}
+% \begin{abstract}
+%    In mathematics there are two syntaxes when it comes to typesetting intervals. The first is to use open parentheses to mark an open end, while the other uses brackets throughout. The former poses no problem, however the latter does: a closing bracket used as an opening fence or vice versa will create spacing errors. This package therefore addresses this issue.
+% \end{abstract}
+% \rule{12.5cm}{0.6pt}
+% \end{center}
+%
+% \vfill
+% \copyright\ 2013-2026 Lars Madsen\par
+% \copyright\ 2026 Valentin Dao\par
+% Published under the \LaTeX\ Project Public License (\textsc{lppl}) 1.3c
+%
+% \newpage
+% \tableofcontents
+%
+% \part[Documentation]{documentation}
+%
+% \section{Package options}
+%
+% Here are the package options that can be declared using \tsobj[macro]{\usepackage} or \tsobj[macro]{\intervalconfig}.
+%
+% \begin{codedescribe}[key]{soft fences}
+% \begin{codesyntax}
+%   \tsobj[key]{soft fences}=\tsobj[meta or]{true,\uline{false}}
+% \end{codesyntax}
+% This key replaces open brackets with parentheses.
+% \end{codedescribe}
+%
+% \begin{codedescribe}[key]{smart fences}
+% \begin{codesyntax}
+%   \tsobj[key]{smart fences}=\tsobj[meta or]{\uline{true},false}
+% \end{codesyntax}
+% This option automatically adapts the direction of the brackets to the presence of $+\infty$ and $-\infty$.
+% \end{codedescribe}
+%
+% \begin{codedescribe}[key]{separator}
+% \begin{codesyntax}
+%   \tsobj[key]{separator}=\tsargs[marg]{token}
+% \end{codesyntax}
+% Controls the character inserted between the interval endpoints. Defaults to a comma.
+% \end{codedescribe}
+%
+% \section{Typesetting an interval}
+%
+% \begin{codedescribe}[macro]{\interval}
+% \begin{codesyntax}
+%   \tsmacro{\interval}[keys]{list of endpoints}
+% \end{codesyntax}
+% To typeset an interval, simply use the macro in math mode, entering the endpoints in the form of a list:
+% \end{codedescribe}
+%
+% \begin{codestore}[store-env=interval]
+%   \begin{equation}
+%      \interval{a,b}
+%   \end{equation}
+% \end{codestore}
+%
+% \tsdemo{interval}
+%
+% \begin{codedescribe}[key]{open, open right, open left}
+% To change the direction of the brackets, use the option provided here.
+% \end{codedescribe}
+%
+% \begin{codestore}[store-env=options]
+%   \begin{gather}
+%      \interval[open right]{a, b}\\
+%      \interval[open left]{a, b}\\
+%      \interval[open]{a, b}
+%   \end{gather}
+% \end{codestore}
+%
+% \tsdemo{options}
+%
+% The direction of the brackets also adapts itself to \verb|-\infty| and \verb|+\infty|, provided that the corresponding option remains enabled.
+%
+% \begin{codestore}[store-env=infinity]
+%   \begin{equation}
+%     \interval{-\infty, +\infty}
+%   \end{equation}
+% \end{codestore}
+%
+% \tsdemo{infinity}
+%
+% \begin{codedescribe}[key]{scaled}
+% \begin{codesyntax}
+%   \tsobj[meta or]{big, Big, bigg, Bigg, auto}
+% \end{codesyntax}
+% It is also possible to adjust the brackets/parentheses' size through the scaled key: auto applies \tsobj[macro]{\left} and \tsobj[macro]{\right}, while the other options use the delimiters \tsobj[macro]{\bigl}/\tsobj[macro]{\bigr}\dots
+% \end{codedescribe}
+%
+% \begin{codestore}[store-env=scaling]
+%   \begin{equation}
+%     \interval[scaled=bigg]{\frac{1}{2},\frac{3}{2}}
+%   \end{equation}
+% \end{codestore}
+%
+% \tsdemo{scaling}
+%
+% \end{documentation}
+%
+% \begin{implementation}
+%
+% \part[Implementation]{implementation}
+%
+% \CodelineNumbered
+%
+%    \begin{macrocode}
+%<*package>
+%<@@=interval>
+
+\def\interval@module{interval}
+\def\interval@version{0.5.0}
+\def\interval@date{2027-01-01}
+\def\interval@description{A LaTeX package for typesetting interval}
+
+\NeedsTeXFormat{LaTeX2e}
+\RequirePackage{expl3}[2024-12-08]
+
+\ProvidesExplPackage
+   \interval@module
+   \interval@date
+   \interval@version
+   \interval@description
+
+\@ifpackagelater{expl3}{2024-12-08}{}
+   {
+      \PackageError { interval } { Support~package~expl3~too~old }
+         {
+            expl3~version~too~old,~`interval`~requires~a~version~later~than:~2024-12-08.\MessageBreak
+            Loading~interval~will~abort.
+         }
+         \tex_endinput:D
+   }
+
+\tl_new:N \l_@@_left_fence_tl
+\tl_new:N \l_@@_right_fence_tl
+\tl_new:N \l_@@_open_fence_tl
+\tl_new:N \l_@@_close_fence_tl
+\tl_new:N \l_@@_left_size_tl
+\tl_new:N \l_@@_right_size_tl
+\tl_new:N \l_@@_sep_tl
+
+\tl_const:Nn \c_@@_left_fence_tl { [ }
+
+\tl_const:Nn \c_@@_right_fence_tl { ] }
+
+\tl_set:Nn \l_@@_left_fence_tl { [ }
+
+\tl_set:Nn \l_@@_right_fence_tl { ] }
+
+\tl_set:Nn \l_@@_open_fence_tl
+   {
+      \tex_mathopen:D
+         {
+            \l_@@_left_size_tl
+            \l_@@_left_fence_tl
+         }
+   }
+
+\tl_set:Nn \l_@@_close_fence_tl
+   {
+      \tex_mathclose:D
+         {
+            \l_@@_right_size_tl
+            \l_@@_right_fence_tl
+         }
+   }
+
+\bool_new:N \g_@@_soft_fences_bool
+\bool_new:N \g_@@_smart_fences_bool
+\bool_new:N \l_@@_starred_ineq_bool
+\bool_new:N \l_@@_auto_scale_bool
+\bool_gset_true:N \g_@@_smart_fences_bool
+
+\keys_define:nn { interval-pkg }
+   {
+      soft~fences .bool_gset:N  = \g_@@_soft_fences_bool,
+      soft~fences .usage:n      = { preamble },
+      soft~fences .initial:n    = { false },
+      smart~fences .bool_gset:N = \g_@@_smart_fences_bool,
+      smart~fences .usage:n     = { preamble },
+      smart~fences .initial:n   = { true },
+      separator .tl_set:N       = \l_@@_sep_tl,
+      separator .usage:n        = { preamble },
+      separator .initial:n      = { , },
+   }
+
+\ProcessKeyOptions[interval-pkg]
+
+\cs_new_protected:Npn \@@_process_smart_fences:
+   {
+      \tl_set:Ne \l_tmpa_tl { \clist_item:Nn \l_tmpa_clist { 1 } }
+      \tl_set:Ne \l_tmpb_tl { \clist_item:Nn \l_tmpa_clist { 2 } }
+      \tl_if_regex_match:VnT \l_tmpa_tl { -\c{infty} }
+         {
+            \bool_if:NTF \g_@@_soft_fences_bool
+               { \tl_set:Nn \l_@@_left_fence_tl  { ( } }
+               { \tl_set_eq:NN \l_@@_left_fence_tl \c_@@_right_fence_tl }
+         }
+      \tl_if_regex_match:VnT \l_tmpb_tl { +\c{infty} }
+         {
+            \bool_if:NTF \g_@@_soft_fences_bool
+               { \tl_set:Nn \l_@@_right_fence_tl  { ) } }
+               { \tl_set_eq:NN \l_@@_right_fence_tl \c_@@_left_fence_tl }
+         }
+   }
+
+\cs_new_protected:Npn \@@_parse_interval_arg:n #1
+   {
+      \clist_set:Nn \l_tmpa_clist { #1 }
+      \bool_if:NT \g_@@_smart_fences_bool
+         { \@@_process_smart_fences: }
+      \bool_if:NTF \l_@@_auto_scale_bool
+         {
+            \tex_mathopen:D {}
+            \tex_mathclose:D
+            \c_group_begin_token
+            \tex_left:D \l_@@_left_fence_tl
+         }
+         { \tl_use:N \l_@@_open_fence_tl }
+      \clist_item:Nn \l_tmpa_clist { 1 }
+      \tl_use:N \l_@@_sep_tl
+      \clist_item:Nn \l_tmpa_clist { 2 }
+      \bool_if:NTF \l_@@_auto_scale_bool
+         {
+            \group_insert_after:N \c_group_end_token
+            \tex_right:D \l_@@_right_fence_tl
+         }
+         { \tl_use:N \l_@@_close_fence_tl }
+   }
+
+\keys_define:nn { interval }
+   {
+      open~left .code:n =
+         {
+            \bool_if:NTF \g_@@_soft_fences_bool
+               { \tl_set:Nn \l_@@_left_fence_tl { ( } }
+               { \tl_set_eq:NN \l_@@_left_fence_tl \c_@@_right_fence_tl }
+         },
+      open~right .code:n =
+         {
+            \bool_if:NTF \g_@@_soft_fences_bool
+               { \tl_set:Nn \l_@@_right_fence_tl { ) } }
+               { \tl_set_eq:NN \l_@@_right_fence_tl \c_@@_left_fence_tl }
+         },
+      open .meta:n = { open~left, open~right },
+
+      scaled .choice:,
+         scaled / big .code:n =
+            {
+               \bool_set_false:N \l_@@_auto_scale_bool
+               \tl_set_eq:Nc \l_@@_left_size_tl { #1l }
+               \tl_set_eq:Nc \l_@@_right_size_tl { #1r }
+            },
+         scaled / Big .code:n =
+            {
+               \bool_set_false:N \l_@@_auto_scale_bool
+               \tl_set_eq:Nc \l_@@_left_size_tl { #1l }
+               \tl_set_eq:Nc \l_@@_right_size_tl { #1r }
+            },
+         scaled / bigg .code:n =
+            {
+               \bool_set_false:N \l_@@_auto_scale_bool
+               \tl_set_eq:Nc \l_@@_left_size_tl { #1l }
+               \tl_set_eq:Nc \l_@@_right_size_tl { #1r }
+            },
+         scaled / Bigg .code:n =
+            {
+               \bool_set_false:N \l_@@_auto_scale_bool
+               \tl_set_eq:Nc \l_@@_left_size_tl { #1l }
+               \tl_set_eq:Nc \l_@@_right_size_tl { #1r }
+            },
+         scaled / auto .code:n =
+            { \bool_set_true:N \l_@@_auto_scale_bool }
+   }
+
+\NewDocumentCommand{\interval}{ O{} m }
+   {
+      \group_begin:
+      \keys_set:nn { interval } { #1 }
+      \@@_parse_interval_arg:n { #2 }
+      \group_end:
+   }
+
+\NewDocumentCommand{\ointerval}{ O{} m }
+   {
+      \group_begin:
+      \keys_set:nn { interval } { open, #1 }
+      \@@_parse_interval_arg:n { #2 }
+      \group_end:
+   }
+
+\NewDocumentCommand{\linterval}{ O{} m }
+   {
+      \group_begin:
+      \keys_set:nn { interval } { open~left, #1 }
+      \@@_parse_interval_arg:n { #2 }
+      \group_end:
+   }
+
+\NewDocumentCommand{\rinterval}{ O{} m }
+   {
+      \group_begin:
+      \keys_set:nn { interval } { open~right, #1 }
+      \@@_parse_interval_arg:n { #2 }
+      \group_end:
+   }
+
+\NewDocumentCommand\intervalconfig{ m }
+   { \keys_set:nn { interval-pkg } { #1 } }
+\ExplSyntaxOff
+%</package>
+%    \end{macrocode}
+%
+% \end{implementation}
