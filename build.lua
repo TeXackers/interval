@@ -13,6 +13,10 @@ distribdir = "public"
 -- Files for automatic tagging
 tagfiles = {"*.ins", "*.dtx"}
 
+local pkg_description = [[
+When typing an open interval, spacing errors arise due to the fact closing brackets are used as opening fences or vice versa. The package solves this issue on top of providing additional features like fence scaling and automatic adjustment to `\infty`.
+]]
+
 uploadconfig = {
    pkg                 = "interval",
    version             = "v0.5.0 2027-01-01",
@@ -21,6 +25,7 @@ uploadconfig = {
    email               = "vdao.texdev@gmail.com",
    license             = "lppl1.3c",
    summary             = "A LaTeX package for typesetting intervals",
+   description         = pkg_description,
    ctanPath            = "/macros/latex/contrib/interval",
    announcement_file   = "announcement.txt",
    update              = true,
